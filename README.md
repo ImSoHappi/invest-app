@@ -66,36 +66,36 @@ flowchart TD
 Decidí implementar **Markowitz** por dos motivos concretos:
 
 1. **A nivel de negocio y matemática:**
-   * **Métrica de riesgo:** Usé la **volatilidad anualizada** ($\sqrt{252} \cdot \sqrt{w^T \Sigma w}$), acotada por `risk_level`. Es la métrica estándar del mercado y calza directo con los datos de entrada (`returns.csv`).
-   * **Criterio de optimalidad:** **Maximizar el retorno esperado anualizado** ($252 \cdot \mu^T w$) sujeto a $\sum w_i = 1.0$ y $0 \le w_i \le \text{max\_weight}$. No elegí modelos como Black-Litterman porque requieren *views* subjetivas y pesos de capitalización de mercado que no existen en el contrato de esta API.
+   * Calza precisamente con lo que se necesita y con los inputs disponibles (`returns.csv`, `risk_level`, `max_weight`), sin tener que inventar datos externos que no existen en la API (como *views* o capitalización de mercado que exigiría Black-Litterman).
+   * En palabras simples, el modelo busca **maximizar el retorno esperado anualizado** del portafolio sin pasarse del riesgo máximo permitido (`risk_level`, medido como volatilidad anualizada) ni del peso máximo por activo (`max_weight`), repartiendo el 100% del capital sin pesos negativos.
 2. **A nivel técnico (MVP en API):**
-   * Al ser un problema resuelto con `SciPy SLSQP`, responde en **milisegundos** de forma determinista y *stateless*. Es liviano en memoria, fácil de explicar, mantener y escalar para una primera versión en producción.
+   * Al ser una fórmula muy estándar y utilizada, tiene amplia compatibilidad con librerías livianas (`SciPy`), es rápida en memoria y encaja perfecto en una API REST para un MVP.
 
 ---
 
-## Cómo Probar el Servicio (Swagger UI y `curl`)
+## Cómo Probar el Servicio (Swagger UI, `make` y `curl`)
 
 ### Opción 1: Visualmente con Swagger UI
-Al levantar el servicio, FastAPI expone automáticamente una interfaz interactiva en **`/docs`**:
-2. Despliega el endpoint `POST /optimize-portfolio` y haz clic en **"Try it out"**.
-   *(También disponible en producción: `https://invest-app-49xp.onrender.com/docs`)*.
-3. Sube tu archivo `returns.csv`, ingresa `risk_level` (ej. `1.0`) y `max_weight` (ej. `0.15`).
-4. Haz clic en **"Execute"** para ver la respuesta JSON y el código HTTP en vivo.
+FastAPI expone automáticamente una interfaz interactiva en **`/docs`** (`https://invest-app-49xp.onrender.com/docs` o `http://localhost:8000/docs`):
+1. Despliega el endpoint `POST /optimize-portfolio`.
+2. Presiona primero el botón **"Try it out"** (los campos para subir el CSV y escribir los parámetros aparecen recién después de presionar ese botón).
+3. Sube tu archivo `returns.csv`, ingresa `risk_level` (ej. `1.0`) y `max_weight` (ej. `0.15`), y haz clic en **"Execute"**.
 
-### Opción 2: Localmente con Python o Docker y `curl`
+*(Si prefieres probar directo sin pasar por "Try it out", usa el `curl` de abajo).*
+
+### Opción 2: Comandos rápidos con `Makefile`
 ```bash
-# Local
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000
-
-# O con Docker
-docker build -t invest-app .
-docker run -p 8000:8000 invest-app
+make run          # Levanta la API en local (http://localhost:8000)
+make docker-build # Construye la imagen Docker
+make docker-run   # Levanta la API en contenedor en el puerto 8000
+make test         # Ejecuta la suite de casos borde (pytest)
+make lint         # Corre el linter (ruff)
+make ci           # Ejecuta lint + validación de sintaxis + tests
 ```
 
+### Opción 3: Prueba directa con `curl`
 ```bash
-curl -X POST http://localhost:8000/optimize-portfolio \
+curl -X POST https://invest-app-49xp.onrender.com/optimize-portfolio \
   -H "Content-Type: multipart/form-data" \
   -F "file=@returns.csv" \
   -F "risk_level=1.0" \
@@ -120,14 +120,6 @@ curl -X POST http://localhost:8000/optimize-portfolio \
 }
 ```
 
-Atajos con `Makefile`:
-```bash
-make test         # Ejecuta la suite de casos borde
-make ci           # Validación de sintaxis + tests (igual que GitHub Actions)
-make docker-build # Construye la imagen Docker
-make docker-run   # Levanta la API en el puerto 8000
-```
-
 ---
 
 ## Cómo Trabajé con IA
@@ -148,17 +140,21 @@ Mi propuesta es desacoplar la interfaz del cómputo extrayendo la lógica matem�
 
 ```mermaid
 flowchart LR
-    U["Frontend Web / Clientes"] -->|"HTTPS"| API["API Gateway / FastAPI (Interfaz liviana)"]
+    U["Frontend Web / Clientes"] -->|"HTTPS"| API["API FastAPI (Interfaz liviana)"]
+    API <-->|"Usuarios / Portafolios"| PG[("PostgreSQL (Relacional)")]
     API -->|"Encola job + trace_id"| Q["Cola de Mensajes (SQS / RabbitMQ)"]
     Q -->|"Consume"| W1["Worker Cálculo MS (Docker)"]
     Q -->|"Auto-scaling por cola"| W2["Worker Cálculo MS (Docker)"]
-    W1 -->|"Resultado + trace_id"| DB["Storage / Cache (Redis / DB)"]
-    W2 -->|"Error crítico"| SLACK["Logs Centralizados + Alertas Slack"]
+    W1 -->|"Guarda resultado"| PG
+    W1 -->|"Inputs, logs y traza"| MG[("MongoDB (Trazabilidad / Auditoría)")]
+    W2 -->|"Error crítico"| SLACK["Alertas Slack"]
 ```
 
 ### Decisiones Técnicas Clave
 * **Separación API vs Microservicio de Cálculo (Procesamiento Asíncrono):** La API queda como una capa liviana que solo valida el CSV, genera un `trace_id`, encola el trabajo y responde con un identificador de consulta (o notifica al Frontend Web). Al no cargar con el cálculo pesado, la API consume mínimos recursos y las instancias del microservicio escalan horizontalmente según el tamaño de la cola o frecuencia de consultas.
+* **Arquitectura de Bases de Datos (PostgreSQL + MongoDB):**
+  * **PostgreSQL (Relacional):** Almacena usuarios, portafolios resultantes y datos de negocio que alimentan directamente al Frontend Web.
+  * **MongoDB (Documental):** Resguarda la trazabilidad completa de los procesos, logs, inputs exactos y resultados/errores de cada cálculo por `trace_id`. Si ocurre un problema, permite **replicar exactamente el cálculo o el error** con los mismos datos originales.
 * **Evolución del modelo en el Worker:** Al aislar el cálculo en su propio microservicio, se le pueden asignar mayores recursos de CPU/RAM y evolucionar hacia modelos más complejos sin impactar la disponibilidad de la API ni de la web.
-* **Trazabilidad completa (`trace_id`):** Cada petición recibe un ID único que viaja desde la API, por la cola, hasta el worker y los logs. Si un cálculo falla, se rastrea exactamente qué payload y parámetros lo provocaron.
-* **Observabilidad y Alertas Rápidas:** Logs estructurados centralizados con alertas automáticas a **Slack** ante errores de cálculo o caídas de workers para reaccionar rápido.
-* **Estandarización con Docker y CI/CD:** Todos los servicios corren en contenedores **Docker** para garantizar el mismo comportamiento en local, QA y producción. El pipeline de **CI/CD** ejecuta automáticamente la suite de tests —especialmente reforzada en el *core* matemático por su sensibilidad y necesidad de precisión— antes de desplegar en la nube.
+* **Trazabilidad completa (`trace_id`) y Alertas Rápidas:** Cada petición recibe un ID único que viaja desde la API, por la cola, hasta el worker y MongoDB, acompañado de alertas automáticas a **Slack** ante errores de cálculo o caídas de workers.
+* **Estandarización con Docker y CI/CD:** Todos los servicios corren en contenedores **Docker** para garantizar el mismo comportamiento en local, QA y producción. El pipeline de **CI/CD** ejecuta automáticamente el linter y la suite de tests —especialmente reforzada en el *core* matemático por su sensibilidad y necesidad de precisión— antes de desplegar en la nube.
