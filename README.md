@@ -66,7 +66,7 @@ flowchart TD
 Decidí implementar **Markowitz** por dos motivos concretos:
 
 1. **A nivel de negocio y matemática:**
-   * Calza precisamente con lo que se necesita y con los inputs disponibles (`returns.csv`, `risk_level`, `max_weight`), sin tener que inventar datos externos que no existen en la API (como *views* o capitalización de mercado que exigiría Black-Litterman).
+   * Calza precisamente con lo que se necesita y con los inputs disponibles (`returns.csv`, `risk_level`, `max_weight`), sin tener que inventar datos externos que no existen en la API que exigirían otros modelos.
    * En palabras simples, el modelo busca **maximizar el retorno esperado anualizado** del portafolio sin pasarse del riesgo máximo permitido (`risk_level`, medido como volatilidad anualizada) ni del peso máximo por activo (`max_weight`), repartiendo el 100% del capital sin pesos negativos.
 2. **A nivel técnico (MVP en API):**
    * Al ser una fórmula muy estándar y utilizada, tiene amplia compatibilidad con librerías livianas (`SciPy`), es rápida en memoria y encaja perfecto en una API REST para un MVP.
