@@ -10,8 +10,8 @@
 
 Mi solución al desafío técnico para aplicar a **Fintual**. Consiste en un servicio API REST en Python que recibe retornos diarios históricos de un universo de activos, un nivel máximo de riesgo y un peso máximo por activo, devolviendo la asignación óptima de pesos del portafolio.
 
-* **URL del servicio desplegado:** `https://<TU-SERVICIO>.onrender.com` *(actualizar tras desplegar en Render)*
-* **Swagger UI (pruebas visuales):** `https://<TU-SERVICIO>.onrender.com/docs`
+* **URL del servicio desplegado:** `https://invest-app-49xp.onrender.com`
+* **Swagger UI (pruebas visuales):** `https://invest-app-49xp.onrender.com/docs`
 * *(Nota Render Free Tier: si el servicio estuvo inactivo más de 15 min, la primera petición puede tardar ~30–50s mientras despierta el contenedor).*
 
 ---
@@ -77,8 +77,8 @@ Decidí implementar **Markowitz** por dos motivos concretos:
 
 ### Opción 1: Visualmente con Swagger UI
 Al levantar el servicio, FastAPI expone automáticamente una interfaz interactiva en **`/docs`**:
-1. Abre `http://localhost:8000/docs` (o `<TU-URL-RENDER>/docs`).
 2. Despliega el endpoint `POST /optimize-portfolio` y haz clic en **"Try it out"**.
+   *(También disponible en producción: `https://invest-app-49xp.onrender.com/docs`)*.
 3. Sube tu archivo `returns.csv`, ingresa `risk_level` (ej. `1.0`) y `max_weight` (ej. `0.15`).
 4. Haz clic en **"Execute"** para ver la respuesta JSON y el código HTTP en vivo.
 
