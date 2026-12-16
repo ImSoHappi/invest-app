@@ -2,6 +2,11 @@
 
 Todos los cambios notables de este proyecto se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico ([SemVer](https://semver.org/)).
 
+## [0.5.0] - 2026-12-16
+### Added
+- Suite de 9 tests de casos borde (`tests/test_optimizer.py`) cubriendo limpieza de filas vacías, nulos parciales, valores no numéricos, datos insuficientes, parámetros inválidos, infactibilidad de `max_weight` y `risk_level` (GMV), matriz de covarianza singular y cota activa de volatilidad.
+- Pipeline de CI en GitHub Actions (`.github/workflows/ci.yml`) con **Ruff** y `pytest`, más `Makefile` con comandos rápidos (`test`, `lint`, `ci`, `run`, `docker-build`, `docker-run`).
+
 ## [0.4.0] - 2026-12-16
 ### Added
 - Endpoint REST `POST /optimize-portfolio` (`multipart/form-data`) y `GET /health` en `app/main.py`, con documentación interactiva en Swagger UI (`/docs`).

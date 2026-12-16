@@ -1,12 +1,11 @@
 # 03 — Motor Matemático de Markowitz (`app/optimizer.py`)
 
 ## Problem Statement & Goals
-Implementar el cálculo clásico de Markowitz (*long-only*, Media-Varianza) de forma limpia, determinista y explicable, incluyendo la verificación previa del Portafolio de Mínima Varianza Global (GMV) para detectar si el `risk_level` pedido es matemáticamente inalcanzable.
+Implementar el cálculo de Markowitz (*long-only*, Media-Varianza) de forma limpia, determinista y explicable, incluyendo la verificación previa del Portafolio de Mínima Varianza Global (GMV) para detectar si el `risk_level` pedido es matemáticamente inalcanzable.
 
 ## Non-Goals & Constraints
-* Sin modelos adicionales (sin Black-Litterman, sin shrinkage, sin regularización L2 extra).
+* Sin modelos adicionales.
 * Sin lectura de archivos ni dependencias HTTP (recibe un `pd.DataFrame` limpio).
-* Funciones pequeñas y fáciles de leer y explicar.
 
 ## Technical Architecture & Data Models
 Módulo `app/optimizer.py`:
@@ -14,7 +13,7 @@ Módulo `app/optimizer.py`:
    * `mu = returns.mean().to_numpy() * 252`
    * `cov = returns.cov().to_numpy() * 252`
 2. `_solve_min_variance(cov, max_weight) -> tuple[np.ndarray, float]`:
-   * Minimiza $\sqrt{w^T \Sigma w}$ sujeto a $\sum w_i = 1$ y $0 \le w_i \le \text{max\_weight}$ usando `scipy.optimize.minimize(..., method="SLSQP")`.
+   * Minimiza la varianza $w^T \Sigma w$ (equivalente a minimizar volatilidad, pero con gradiente suave en 0) sujeto a $\sum w_i = 1$ y $0 \le w_i \le \text{max\_weight}$ usando `scipy.optimize.minimize(..., method="SLSQP")`.
    * Si `risk_level < gmv_vol - 1e-9`, lanza `ValueError` indicando cuál es la volatilidad mínima alcanzable.
 3. `optimize_markowitz(returns: pd.DataFrame, risk_level: float, max_weight: float) -> dict[str, float]`:
    * Usa los pesos del GMV como punto inicial factible `x0`.

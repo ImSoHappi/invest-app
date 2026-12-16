@@ -30,7 +30,8 @@ invest-app/
 │   └── test_optimizer.py # Tests acotados a casos borde de cálculo y validación
 ├── documentacion/
 │   ├── PRD.md
-│   └── TECH_SPEC.md
+│   ├── TECH_SPEC.md
+│   └── tareas/
 ├── Dockerfile
 ├── render.yaml
 └── requirements.txt

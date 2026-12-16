@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
@@ -14,7 +16,7 @@ app = FastAPI(
         "REST API for long-only Markowitz (Mean-Variance) portfolio optimization "
         "from daily asset returns."
     ),
-    version="0.4.0",
+    version="0.5.0",
 )
 
 
@@ -35,17 +37,22 @@ def health_check() -> dict[str, str]:
     summary="Optimize portfolio weights",
 )
 async def optimize_portfolio(
-    file: UploadFile = File(
-        ..., description="CSV file with daily returns in date/ticker format."
-    ),
-    risk_level: float = Form(
-        ...,
-        description="Maximum allowed annualized portfolio volatility (e.g., 1.0 = 100%).",
-    ),
-    max_weight: float = Form(
-        ...,
-        description="Maximum allowed weight per asset in (0, 1] (e.g., 0.15 = 15%).",
-    ),
+    file: Annotated[
+        UploadFile,
+        File(description="CSV file with daily returns in date/ticker format."),
+    ],
+    risk_level: Annotated[
+        float,
+        Form(
+            description="Maximum allowed annualized portfolio volatility (e.g., 1.0 = 100%)."
+        ),
+    ],
+    max_weight: Annotated[
+        float,
+        Form(
+            description="Maximum allowed weight per asset in (0, 1] (e.g., 0.15 = 15%)."
+        ),
+    ],
 ) -> OptimizePortfolioResponse:
     """Compute optimal long-only portfolio weights maximizing expected return."""
     try:

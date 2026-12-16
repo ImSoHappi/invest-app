@@ -6,7 +6,6 @@ Inicializar la estructura base del repositorio `invest-app` con las dependencias
 ## Non-Goals & Constraints
 * No implementar lógica de negocio ni endpoints todavía.
 * Mantener dependencias livianas con *wheels* precompilados (`fastapi`, `uvicorn`, `python-multipart`, `numpy`, `pandas`, `scipy`, `pytest`, `httpx`).
-* No incluir el `README.md` final todavía (se redacta al cierre en la tarea 05).
 
 ## Technical Architecture & Files
 * `.gitignore`: ignorar `.venv/`, `__pycache__/`, `.pytest_cache/`, `.env`, archivos temporales.

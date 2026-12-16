@@ -4,7 +4,6 @@
 Blindar la entrada del servicio antes de tocar el optimizador matemático, garantizando que parámetros inválidos, archivos corruptos, filas vacías (como `2023-05-15` en el dataset de referencia) o restricciones imposibles se detecten temprano con mensajes claros.
 
 ## Non-Goals & Constraints
-* No incluye lógica de optimización ni matrices de covarianza (`optimizer.py`).
 * Funciones cortas, cohesivas y sin sobre-fragmentación en utilitarios innecesarios.
 * Ante cualquier error de entrada o precondición, lanzar `ValueError` con un mensaje descriptivo para que la API responda `422`.
 
