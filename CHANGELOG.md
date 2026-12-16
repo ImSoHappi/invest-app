@@ -2,6 +2,10 @@
 
 Todos los cambios notables de este proyecto se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico ([SemVer](https://semver.org/)).
 
+## [0.3.0] - 2026-12-16
+### Added
+- Módulo `app/optimizer.py` con el motor matemático de Markowitz (*long-only*, Media-Varianza anualizada) y pre-check del portafolio de mínima varianza global (GMV).
+
 ## [0.2.0] - 2026-12-16
 ### Added
 - Módulo `app/validation.py` con validación de parámetros (`risk_level`, `max_weight`), limpieza y validación estricta del CSV de retornos (`parse_returns_csv`) y pre-check de factibilidad de pesos (`validate_weight_feasibility`).
