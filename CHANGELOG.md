@@ -2,6 +2,10 @@
 
 Todos los cambios notables de este proyecto se documentan en este archivo siguiendo el formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado semántico ([SemVer](https://semver.org/)).
 
+## [0.2.0] - 2026-12-16
+### Added
+- Módulo `app/validation.py` con validación de parámetros (`risk_level`, `max_weight`), limpieza y validación estricta del CSV de retornos (`parse_returns_csv`) y pre-check de factibilidad de pesos (`validate_weight_feasibility`).
+
 ## [0.1.0] - 2026-12-16
 ### Added
 - Documentación inicial de negocio (`documentacion/PRD.md`) y especificación técnica (`documentacion/TECH_SPEC.md`).
